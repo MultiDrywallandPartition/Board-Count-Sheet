@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Multi Drywall - Board Count</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Times New Roman',Times,serif;background:#fff;overflow-x:auto}
+.toolbar{background:#1B2A4A;color:#fff;padding:5px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:50;font-family:Arial,sans-serif}
+.toolbar button{background:#2C4270;color:#fff;border:1px solid #4a6a9a;border-radius:3px;padding:5px 12px;font-size:11px;cursor:pointer}
+.toolbar button:hover{background:#3d5a8a}
+.toolbar button.danger{background:#8b1a1a;border-color:#a33}
+.toolbar .hint{font-size:9px;color:#8a9ec0;margin-left:auto}
+.hdr{display:flex;align-items:flex-start;padding:6px 10px 3px;gap:8px}
+.hdr .co{flex-shrink:0}
+.hdr .co .nm{font-weight:bold;font-size:12px}
+.hdr .co .sub{font-size:9px}
+.hdr .flds{margin-left:auto;display:flex;flex-direction:column;gap:0}
+.hdr .fld{display:flex;align-items:center;gap:3px}
+.hdr .fld label{font-size:9px;white-space:nowrap}
+.hdr .fld input{border:none;border-bottom:0.5pt solid #999;font-family:inherit;font-size:10px;padding:1px 3px;width:200px;outline:none;background:transparent}
+table{border-collapse:collapse;width:100%;border:0.5pt solid #999}
+th,td{border:0.5pt solid #ccc;text-align:center;font-size:9px;padding:0;color:#000}
+th.cg{background:#f5f5f5;font-weight:normal;font-size:9px;padding:2px 4px;border:1.5pt solid #000}
+th.corner{background:#fff;border:1.5pt solid #000}
+td.sl{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:8px;font-style:italic;padding:3px 1px;min-width:16px;max-width:16px;border-left:0.5pt solid #999;border-right:0.5pt solid #999}
+td.hl{font-size:9px;padding:0 4px;text-align:left;min-width:24px;border-right:1.5pt solid #000}
+tr.sep td{border-top:1.5pt solid #000;border-bottom:1.5pt solid #000;font-size:8px;padding:1px 0;background:#fff}
+tr.sep td.sg{border-left:1.5pt solid #000;border-right:1.5pt solid #000}
+td.c{height:24px;cursor:pointer;user-select:none;font-size:14px;font-weight:bold;position:relative;background:#f7f7f7;vertical-align:middle;border-left:1.5pt solid #000;border-right:1.5pt solid #000;min-width:50px}
+td.c:active{background:#d8e8ff}
+td.c.hv{background:#e8f0ff}
+td.c.hv:active{background:#c0d8ff}
+td.c .lbl{position:absolute;left:3px;top:50%;transform:translateY(-50%);font-size:7px;font-weight:normal;color:#999;pointer-events:none}
+td.w{height:24px;background:#fff;cursor:default;border-left:1.5pt solid #000;border-right:1.5pt solid #000;min-width:50px}
+tr.tot td{border-top:1.5pt solid #000;font-size:9px;font-weight:bold;background:#fafafa;padding:2px 0}
+table tr:last-child td{border-bottom:1.5pt solid #000}
+.fl{animation:fg .2s}@keyframes fg{0%{background:#a8e6a0}100%{background:#f7f7f7}}
+.fr{animation:frd .2s}@keyframes frd{0%{background:#f5a0a0}100%{background:#f7f7f7}}
+.mo{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:100;justify-content:center;align-items:center}
+.mo.act{display:flex}
+.md{background:#fff;border-radius:8px;padding:16px;max-width:320px;width:90%;font-family:Arial,sans-serif}
+.md h3{margin-bottom:8px;font-size:13px}
+.md input{width:100%;padding:6px;font-size:16px;border:2px solid #1B2A4A;border-radius:4px;text-align:center;margin-bottom:8px}
+.md .bt{display:flex;gap:6px}
+.md .bt button{flex:1;padding:6px;border:none;border-radius:4px;font-size:12px;font-weight:bold;cursor:pointer}
+.md .ok{background:#1B2A4A;color:#fff}
+.md .no{background:#eee;color:#333}
+@media print{.toolbar{display:none!important}}
+</style>
+</head>
+<body>
+<div class="toolbar">
+<button onclick="xPDF()">Export PDF</button>
+<button onclick="window.print()">Print</button>
+<button class="danger" onclick="clr()">Clear All</button>
+<span class="hint">Click = +1 | Double-click = -1 | Right-click = type number</span>
+</div>
+<div class="hdr">
+<div class="co"><div class="nm">Multi Drywall &amp; Partition, LLC.</div><div class="sub">Board Count Entry Page</div></div>
+<div class="flds">
+<div class="fld"><label>Customer Name:</label><input type="text" id="cn"></div>
+<div class="fld"><label>Address:</label><input type="text" id="ad"></div>
+<div class="fld"><label>Date of Measure:</label><input type="date" id="dt"></div>
+</div>
+</div>
+<table id="g"></table>
+<div class="mo" id="eM"><div class="md"><h3 id="eT">Edit</h3><input type="number" id="eI" min="0" inputmode="numeric"><div class="bt"><button class="no" onclick="cM()">Cancel</button><button class="ok" onclick="sM()">Save</button></div></div></div>
+<script>
+const G=[
+  {n:'5/8"'},
+  {n:'1/2"'},
+  {n:'54"'},
+  {n:'Aqua Tough'},
+  {n:'MT'},
+  {n:'1/4" Hi Flex'}
+];
+
+const S=[
+  {n:"2nd Floor",h:["8'","9'","10'","12'","14'","16'"]},
+  {n:"1st Floor",h:["8'","9'","10'","12'","14'","16'"]},
+  {n:"Lower Level / Basement",h:["8'","9'","10'","12'","14'","16'"]},
+  {n:"Garage",h:["8'","10'","12'","14'","16'"]}
+];
+
+// Fillable: true=gray/tappable, false=white/static
+const FM={};
+function setF(ht,gi){FM[ht+'_'+gi]=true}
+["8'","9'","10'","12'","14'","16'"].forEach(h=>{setF(h,0);setF(h,1)});  // 5/8", 1/2"
+["10'","12'","14'","16'"].forEach(h=>setF(h,2));  // 54"
+["8'","14'","16'"].forEach(h=>setF(h,3));           // Aqua Tough (12' is static "3/8 Reg")
+["8'","10'","12'"].forEach(h=>setF(h,4));          // MT
+["8'","9'","10'","14'","16'"].forEach(h=>setF(h,5));  // 1/4" Hi Flex (12' is static "1/4 Reg")
+
+function isF(si,ht,gi){
+  if(si===3 && gi===4) return false; // No MT in Garage
+  return FM[ht+'_'+gi]===true;
+}
+
+// Static labels inside certain cells (matching original form exactly)
+function cellLabel(ht,gi,si){
+  const h=parseInt(ht);
+  const isGarage=(si===3);
+  // Aqua Tough (3)
+  if(gi===3){
+    if(h===8||h===14) return "8'";
+    if(h===16) return "12'";
+    if(h===12) return '3/8" Reg';
+  }
+  // MT (4) - labels only in non-Garage sections
+  if(gi===4 && !isGarage){
+    if(h===8) return "8'";
+    if(h===10) return "10'";
+    if(h===12) return "12'";
+  }
+  // 1/4" Hi Flex (5)
+  if(gi===5){
+    if(h===8||h===14) return "8'";
+    if(h===9||h===16) return "12'";
+    if(h===12) return '1/4" Reg';
+  }
+  return null;
+}
+
+let ct={};
+function ck(si,ri,gi){return si+'_'+ri+'_'+gi}
+function gc(k){return ct[k]||0}
+function sc(k,v){if(v<=0)delete ct[k];else ct[k]=v;sv()}
+
+function build(){
+const t=document.getElementById('g');
+let h='<thead><tr>';
+h+='<th class="corner" style="min-width:16px"></th>';
+h+='<th class="corner" style="min-width:24px"></th>';
+G.forEach(g=>{h+='<th class="cg">'+g.n+'</th>'});
+h+='</tr></thead><tbody>';
+
+S.forEach((sec,si)=>{
+  sec.h.forEach((ht,ri)=>{
+    h+='<tr>';
+    if(ri===0) h+='<td class="sl" rowspan="'+sec.h.length+'">'+sec.n+'</td>';
+    h+='<td class="hl">'+ht+'</td>';
+    G.forEach((g,gi)=>{
+      const k=ck(si,ri,gi);
+      const lbl=cellLabel(ht,gi,si);
+      if(isF(si,ht,gi)){
+        const lblHtml=lbl?'<span class="lbl">'+lbl+'</span>':'';
+        h+='<td class="c" id="c_'+k+'" onclick="hC(event,\''+k+'\')" ondblclick="hD(event,\''+k+'\')" oncontextmenu="hR(event,\''+k+'\')">'+lblHtml+'<span class="v"></span></td>';
+      } else if(lbl){
+        h+='<td class="c" style="cursor:default;font-size:8px;font-weight:normal">'+lbl+'</td>';
+      } else {
+        h+='<td class="w"></td>';
+      }
+    });
+    h+='</tr>';
+  });
+  if(si<S.length-1){
+    h+='<tr class="sep"><td colspan="2"></td>';
+    G.forEach(g=>{h+='<td class="sg">'+g.n+'</td>'});
+    h+='</tr>';
+  }
+});
+
+h+='<tr class="tot"><td colspan="2" style="text-align:right;padding-right:4px;border-left:1.5pt solid #000">TOTALS</td>';
+G.forEach((g,gi)=>{h+='<td style="border-left:1.5pt solid #000;border-right:1.5pt solid #000" id="t_'+gi+'"></td>'});
+h+='</tr></tbody>';
+t.innerHTML=h;
+rAll();
+}
+
+function rAll(){Object.keys(ct).forEach(k=>uC(k));uT()}
+function uC(k){const e=document.getElementById('c_'+k);if(!e)return;const v=gc(k);e.querySelector('.v').textContent=v>0?v:'';e.classList.toggle('hv',v>0)}
+function uT(){G.forEach((g,gi)=>{let tot=0;S.forEach((sec,si)=>{sec.h.forEach((_,ri)=>{tot+=gc(ck(si,ri,gi))})});const e=document.getElementById('t_'+gi);if(e)e.textContent=tot>0?tot:''})}
+
+let cTm=null,cK=null;
+function hC(e,k){e.preventDefault();if(cTm&&cK===k){clearTimeout(cTm);cTm=null;cK=null;dec(k)}else{if(cTm)clearTimeout(cTm);cK=k;cTm=setTimeout(()=>{cTm=null;cK=null;inc(k)},250)}}
+function hD(e,k){e.preventDefault()}
+function hR(e,k){e.preventDefault();oM(k)}
+function inc(k){sc(k,gc(k)+1);uC(k);uT();fl(k,'fl')}
+function dec(k){const v=gc(k);if(v>0){sc(k,v-1);uC(k);uT();fl(k,'fr')}}
+function fl(k,c){const e=document.getElementById('c_'+k);if(!e)return;e.classList.remove('fl','fr');void e.offsetWidth;e.classList.add(c)}
+
+let eK=null;
+function oM(k){eK=k;const p=k.split('_');document.getElementById('eT').textContent=S[+p[0]].n+' — '+S[+p[0]].h[+p[1]]+' — '+G[+p[2]].n;document.getElementById('eI').value=gc(k);document.getElementById('eM').classList.add('act');setTimeout(()=>document.getElementById('eI').focus(),100)}
+function cM(){document.getElementById('eM').classList.remove('act');eK=null}
+function sM(){const v=parseInt(document.getElementById('eI').value)||0;sc(eK,Math.max(0,v));uC(eK);uT();cM()}
+document.getElementById('eI').addEventListener('keydown',e=>{if(e.key==='Enter')sM();if(e.key==='Escape')cM()});
+
+function sv(){try{localStorage.setItem('bc5',JSON.stringify(ct))}catch(e){}}
+function ld(){try{const s=localStorage.getItem('bc5');if(s)ct=JSON.parse(s)}catch(e){}}
+function clr(){if(confirm('Clear all counts?')){ct={};sv();build()}}
+
+function xPDF(){
+const nm=document.getElementById('cn').value||'';
+const ad2=document.getElementById('ad').value||'';
+const dt2=document.getElementById('dt').value||new Date().toLocaleDateString();
+const w=window.open('','_blank');
+let s='<!DOCTYPE html><html><head><title>Board Count</title><style>';
+s+='body{font-family:Times New Roman,serif;font-size:9px;margin:8px}';
+s+='h1{font-size:13px;margin:0}h2{font-size:10px;margin:0 0 4px}.info{margin-bottom:6px;font-size:10px}';
+s+='table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 6px;text-align:center;font-size:10px}';
+s+='th{background:#f0f0f0;font-weight:normal}td.sl2{writing-mode:vertical-rl;transform:rotate(180deg);font-style:italic;font-size:9px}';
+s+='td.sep2{border-top:2px solid #000;border-bottom:2px solid #000;font-size:9px;background:#f5f5f5}';
+s+='td.tot2{border-top:2px solid #000;font-weight:bold;background:#fafafa}';
+s+='td.fill{background:#f7f7f7}.val{font-weight:bold;font-size:12px}';
+s+='@media print{body{margin:5mm}}</style></head><body>';
+s+='<h1>Multi Drywall &amp; Partition, LLC.</h1><h2>Board Count Entry Page</h2>';
+s+='<div class="info"><b>Customer:</b> '+nm+' &nbsp; <b>Address:</b> '+ad2+' &nbsp; <b>Date:</b> '+dt2+'</div>';
+s+='<table><thead><tr><th colspan="2"></th>';
+G.forEach(g=>{s+='<th>'+g.n+'</th>'});
+s+='</tr></thead><tbody>';
+S.forEach((sec,si)=>{
+  sec.h.forEach((ht,ri)=>{
+    s+='<tr>';if(ri===0)s+='<td class="sl2" rowspan="'+sec.h.length+'">'+sec.n+'</td>';
+    s+='<td>'+ht+'</td>';
+    G.forEach((g,gi)=>{
+      const fill=isF(si,ht,gi);const v=gc(ck(si,ri,gi));
+      s+='<td'+(fill?' class="fill"':'')+'>'+(v>0?'<span class="val">'+v+'</span>':'')+'</td>';
+    });s+='</tr>'});
+  if(si<S.length-1){s+='<tr><td class="sep2" colspan="2"></td>';G.forEach(g=>{s+='<td class="sep2">'+g.n+'</td>'});s+='</tr>'}
+});
+s+='<tr><td class="tot2" colspan="2"><b>TOTALS</b></td>';
+G.forEach((g,gi)=>{let tot=0;S.forEach((sec,si)=>{sec.h.forEach((_,ri)=>{tot+=gc(ck(si,ri,gi))})});s+='<td class="tot2">'+(tot>0?tot:'')+'</td>'});
+s+='</tr></tbody></table></body></html>';
+w.document.write(s);w.document.close();setTimeout(()=>{w.print()},500);
+}
+
+document.getElementById('dt').valueAsDate=new Date();
+ld();build();
+</script>
+</body>
+</html>
